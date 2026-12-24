@@ -1,0 +1,416 @@
+{
+  "内部留出": {
+    "n": 26,
+    "errors": 9,
+    "brier": 0.2268,
+    "methods": {
+      "knn": {
+        "rho": {
+          "value": -0.0041,
+          "ci": [
+            -0.4666,
+            0.4656
+          ],
+          "valid": 2000
+        },
+        "auc": {
+          "value": 0.5327,
+          "ci": [
+            0.2753,
+            0.7813
+          ],
+          "valid": 2000
+        },
+        "curve": [
+          {
+            "target": 100,
+            "n": 26,
+            "errors": 9,
+            "brier": 0.2268
+          },
+          {
+            "target": 90,
+            "n": 24,
+            "errors": 9,
+            "brier": 0.2455
+          },
+          {
+            "target": 80,
+            "n": 21,
+            "errors": 7,
+            "brier": 0.2123
+          },
+          {
+            "target": 70,
+            "n": 19,
+            "errors": 6,
+            "brier": 0.1867
+          }
+        ],
+        "bands": [
+          {
+            "n": 25,
+            "errors": 9,
+            "brier": 0.2358
+          },
+          {
+            "n": 1,
+            "errors": null,
+            "brier": null
+          }
+        ]
+      },
+      "mahal": {
+        "rho": {
+          "value": -0.1034,
+          "ci": [
+            -0.5611,
+            0.3564
+          ],
+          "valid": 2000
+        },
+        "auc": {
+          "value": 0.5065,
+          "ci": [
+            0.25,
+            0.75
+          ],
+          "valid": 2000
+        },
+        "curve": [
+          {
+            "target": 100,
+            "n": 26,
+            "errors": 9,
+            "brier": 0.2268
+          },
+          {
+            "target": 90,
+            "n": 24,
+            "errors": 8,
+            "brier": 0.2187
+          },
+          {
+            "target": 80,
+            "n": 21,
+            "errors": 7,
+            "brier": 0.2123
+          },
+          {
+            "target": 70,
+            "n": 19,
+            "errors": 6,
+            "brier": 0.1918
+          }
+        ],
+        "bands": [
+          {
+            "n": 24,
+            "errors": 8,
+            "brier": 0.2187
+          },
+          {
+            "n": 2,
+            "errors": null,
+            "brier": null
+          }
+        ]
+      },
+      "clip": {
+        "rho": {
+          "value": -0.3789,
+          "ci": [
+            -0.6943,
+            0.0396
+          ],
+          "valid": 2000
+        },
+        "auc": {
+          "value": 0.3431,
+          "ci": [
+            0.1736,
+            0.5286
+          ],
+          "valid": 2000
+        },
+        "curve": [
+          {
+            "target": 100,
+            "n": 26,
+            "errors": 9,
+            "brier": 0.2268
+          },
+          {
+            "target": 90,
+            "n": 26,
+            "errors": 9,
+            "brier": 0.2268
+          },
+          {
+            "target": 80,
+            "n": 26,
+            "errors": 9,
+            "brier": 0.2268
+          },
+          {
+            "target": 70,
+            "n": 20,
+            "errors": 9,
+            "brier": 0.2889
+          }
+        ]
+      },
+      "margin": {
+        "rho": {
+          "value": 0.7586,
+          "ci": [
+            0.3884,
+            0.9386
+          ],
+          "valid": 2000
+        },
+        "auc": {
+          "value": 0.817,
+          "ci": [
+            0.625,
+            0.9524
+          ],
+          "valid": 2000
+        },
+        "curve": [
+          {
+            "target": 100,
+            "n": 26,
+            "errors": 9,
+            "brier": 0.2268
+          },
+          {
+            "target": 90,
+            "n": 24,
+            "errors": 8,
+            "brier": 0.2323
+          },
+          {
+            "target": 80,
+            "n": 21,
+            "errors": 7,
+            "brier": 0.2398
+          },
+          {
+            "target": 70,
+            "n": 19,
+            "errors": 5,
+            "brier": 0.2085
+          }
+        ]
+      }
+    }
+  },
+  "外部验证": {
+    "n": 60,
+    "errors": 13,
+    "brier": 0.1344,
+    "methods": {
+      "knn": {
+        "rho": {
+          "value": 0.2341,
+          "ci": [
+            -0.0187,
+            0.4504
+          ],
+          "valid": 2000
+        },
+        "auc": {
+          "value": 0.7594,
+          "ci": [
+            0.63,
+            0.8794
+          ],
+          "valid": 2000
+        },
+        "curve": [
+          {
+            "target": 100,
+            "n": 60,
+            "errors": 13,
+            "brier": 0.1344
+          },
+          {
+            "target": 90,
+            "n": 54,
+            "errors": 11,
+            "brier": 0.1308
+          },
+          {
+            "target": 80,
+            "n": 48,
+            "errors": 9,
+            "brier": 0.1219
+          },
+          {
+            "target": 70,
+            "n": 43,
+            "errors": 6,
+            "brier": 0.0969
+          }
+        ],
+        "bands": [
+          {
+            "n": 49,
+            "errors": 9,
+            "brier": 0.1247
+          },
+          {
+            "n": 11,
+            "errors": 4,
+            "brier": 0.1774
+          }
+        ]
+      },
+      "mahal": {
+        "rho": {
+          "value": 0.1095,
+          "ci": [
+            -0.1479,
+            0.3454
+          ],
+          "valid": 2000
+        },
+        "auc": {
+          "value": 0.6473,
+          "ci": [
+            0.4917,
+            0.8007
+          ],
+          "valid": 2000
+        },
+        "curve": [
+          {
+            "target": 100,
+            "n": 60,
+            "errors": 13,
+            "brier": 0.1344
+          },
+          {
+            "target": 90,
+            "n": 55,
+            "errors": 11,
+            "brier": 0.1284
+          },
+          {
+            "target": 80,
+            "n": 48,
+            "errors": 9,
+            "brier": 0.1201
+          },
+          {
+            "target": 70,
+            "n": 42,
+            "errors": 9,
+            "brier": 0.1265
+          }
+        ],
+        "bands": [
+          {
+            "n": 49,
+            "errors": 10,
+            "brier": 0.1285
+          },
+          {
+            "n": 11,
+            "errors": 3,
+            "brier": 0.1605
+          }
+        ]
+      },
+      "clip": {
+        "rho": {
+          "value": 0.0882,
+          "ci": [
+            -0.1862,
+            0.3683
+          ],
+          "valid": 2000
+        },
+        "auc": {
+          "value": 0.6097,
+          "ci": [
+            0.4522,
+            0.7702
+          ],
+          "valid": 2000
+        },
+        "curve": [
+          {
+            "target": 100,
+            "n": 60,
+            "errors": 13,
+            "brier": 0.1344
+          },
+          {
+            "target": 90,
+            "n": 56,
+            "errors": 12,
+            "brier": 0.1266
+          },
+          {
+            "target": 80,
+            "n": 56,
+            "errors": 12,
+            "brier": 0.1266
+          },
+          {
+            "target": 70,
+            "n": 45,
+            "errors": 9,
+            "brier": 0.1139
+          }
+        ]
+      },
+      "margin": {
+        "rho": {
+          "value": 0.7705,
+          "ci": [
+            0.5628,
+            0.9309
+          ],
+          "valid": 2000
+        },
+        "auc": {
+          "value": 0.7578,
+          "ci": [
+            0.5865,
+            0.9082
+          ],
+          "valid": 2000
+        },
+        "curve": [
+          {
+            "target": 100,
+            "n": 60,
+            "errors": 13,
+            "brier": 0.1344
+          },
+          {
+            "target": 90,
+            "n": 54,
+            "errors": 9,
+            "brier": 0.1233
+          },
+          {
+            "target": 80,
+            "n": 48,
+            "errors": 7,
+            "brier": 0.1104
+          },
+          {
+            "target": 70,
+            "n": 42,
+            "errors": 4,
+            "brier": 0.0832
+          }
+        ]
+      }
+    }
+  }
+}

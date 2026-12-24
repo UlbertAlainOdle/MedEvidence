@@ -1,0 +1,23 @@
+# Local environment, caches and secrets
+.ocr/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.pem
+*.key
+*.log
+node_modules/
+# Clinical source records must not be committed
+*.csv
+!MedEvidence/docs/fields.csv
+!MedEvidence/docs/routine.csv
+!MedEvidence/docs/coverage.csv
+*.xlsx
+*.xls
+*.dcm
+resources/
+Revise1/
+Web/

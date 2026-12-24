@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MedEvidence · 临床研究工作台</title><link rel="stylesheet" href="/ui/style.css">
+<body>
+<aside><div class="brand"><svg viewBox="0 0 40 40" width="35"><rect width="40" height="40" rx="12" fill="#37debe"/><path d="M4 21h8l4-10 7 18 4-8h9" fill="none" stroke="#102d40" stroke-width="3"/></svg>MedEvidence</div>
+<small>临床工作台</small>
+<nav><button data-page="entry">＋　新建评估</button><button data-page="scan">▧　检验单识别</button><button data-page="analysis">◫　分析结果</button><button data-page="report">▤　评估报告</button><button data-page="sources">◎　医学依据</button><button data-page="study">◈　偏离研究</button></nav>
+<div class="foot"><b>●　本机离线模式</b><p>临时会话 · 不保存病例</p>RESEARCH　/　0.15.1</div></aside>
+<main><header><span>临床研究　 /　 <b id="crumb"></b></span><div><button id="theme">◐　切换主题</button> <button id="reset">清空</button></div></header>
+<article>
+<div id="banner">仅供科研验证　·　不用于诊断、选药或调整治疗</div>
+<section id="entry">
+<div class="row"><div><small>01　/　ASSESSMENT</small><h1>新建评估</h1></div><div class="examples"><button id="scanOpen">导入检验单</button> <button id="riskDemo">心肾代谢示例</button> <button id="hepDemo">慢乙肝示例</button> <button id="bloodDemo">血常规示例</button> <button id="demo">载入合成示例 · 71 项　↗</button></div></div>
+<form autocomplete="off" id="case"><div class="layout"><div>
+<div class="card"><div class="row"><h2>分析范围</h2><div><button type="button" id="routine">仅常规检验</button> <button type="button" id="all">全选专项</button></div></div><p>常规检验始终可用。以下专项按需勾选。</p><div id="options" class="grid"></div>
+<details id="planPanel"><summary>＋ 添加联合分析　<span id="planCount"></span></summary>
+<p>可直接勾选，取消勾选即可移除。所需指标自动加入“专项所需”。</p>
+<div id="plans" class="grid"></div></details>
+<div id="selection" hidden></div></div>
+<div class="card"><h2>研究地区对照 · 可选</h2><div id="populationFields"></div></div>
+<details class="card" id="riskPanel"><summary>心血管、肾脏与代谢 · 补充资料</summary>
+<p>按需填写，未知请留空。心血管需 TC、HDL-C，代谢需 GLU、TG、HDL-C，肾脏需选肾功能专项并填写 SCr。请在下方联合分析确认适用条件。</p>
+<div id="riskFields" class="grid"></div><div id="kidneyRegion"></div><p>仅 KFRE 需要。请选择通常接受肾病管理的地区，临时就诊地点不作为依据。无法确定时留空。</p></details>
+<div class="card" id="conditions"><h2>研究适用条件</h2><div class="grid" id="context"></div><div id="checks"></div></div>
+<div class="card"><h2>检验数据</h2><p>录入同一人、同一批次的检验值，先核对原单位。研究阈值由系统计算，无需手填。</p>
+<label><input type="checkbox" id="showrange"> 使用检验单参考区间（可选）</label>
+<p>未提供区间时不标高低，需要本地上下限的分析会提示缺项。</p>
+<div id="rangeTools" hidden><button type="button" id="importRanges">导入本院区间模板</button> <button type="button" id="exportRanges">导出区间模板</button>
+<input type="file" id="rangeFile" accept=".json" hidden>
+<p>仅使用已核实的本院区间，按原单位填写。支持单侧或双侧闭区间，严格小于、大于不能按等号录入。模板仅匹配已填结果，不含检验值。</p></div>
+<p role="status" id="rangeNotice"></p>
+<div class="tool"><input type="search" id="findLab" placeholder="搜索项目，如 WBC、钾或胆红素" aria-label="搜索项目"><div id="groups"></div></div>
+<div id="planGaps" hidden></div><p id="shown"></p><div id="labs"></div></div><div class="card"><div class="row"><h2>联合分析</h2><button type="button" id="addJoint">＋ 添加联合分析</button></div><div id="match"></div></div>
+</div><div class="sticky"><div class="card"><small>LIVE CHECK</small><h2>录入检查</h2><div id="count"></div><progress max="1" value="0"></progress><div id="ready"></div><p id="gaps"></p>
+<label class="check"><input type="checkbox" id="confirm"> 已核对同一患者、采样时间、数值、标本与单位</label>
+<div id="warning"></div><button class="primary" id="run">开始分析　→</button><p>资料不足的模块将单独暂停。未提供区间的指标不判断高低。</p></div></div></div></form>
+</section>
+<section id="scan" hidden>
+<small>LOCAL OCR　/　仅在本机处理</small><h1>检验单识别与复核</h1>
+<div class="card"><div class="tool">
+<input type="file" id="scanFile" accept=".jpg,.jpeg,.png,.pdf" aria-label="检验单文件">
+<label>第 <input type="number" id="scanPage" value="1" min="1" step="1" style="width:75px"> 页</label>
+<button id="readPage" class="primary">识别本页</button><button id="discard">移除原图与候选</button>
+</div><p>单份 ≤12 MB · JPG / PNG / PDF。请选正向、清晰的报告，每页单独核对。切换患者前先清空整个会话。</p>
+<b id="scanStatus" role="status">请先选择文件。只匹配有明确结果列、单位列的检验表。</b></div>
+<div id="reviewPanel" hidden><div class="scanLayout">
+<div class="card preview"><div class="row"><h2>原始页面</h2><button id="zoom">放大 / 还原</button></div>
+<div id="viewport"><div id="sheet"><img alt="检验单原页" id="original"><div id="locator" hidden></div></div></div>
+<p>点击候选项目定位原图。请核对数值、小数点、单位和项目所在行。</p></div>
+<div class="card"><h2>候选项目</h2><p>仅可勾选核实无误的项目。漏识别或有疑问的项目请回到表单手动录入，不导入参考区间。</p><div id="candidates"></div>
+<label class="check"><input type="checkbox" id="sameCase"> 已确认勾选项来自同一患者、同一批次，与现有录入一致</label>
+<button id="applyScan" class="primary" disabled>写入已复核项</button><p id="scanHint"></p></div></div></div>
+</section>
+<section id="analysis" hidden></section><section id="report" hidden></section><section id="sources" hidden>
+<small>04　/　EVIDENCE</small><h1>医学依据</h1><div id="refs"></div>
+<div class="card"><h2>如何理解结果</h2><p>证据等级为内部候选意见，全部模块尚待临床审核。研究范围检查只核对基本条件。未验证个体可信度，不能把模型概率当作预测正确率。未接入机构危急值标准。</p></div></section>
+<section id="study" hidden>
+<small>IFX　/　探索性验证</small><h1>偏离越大，预测越容易出错吗？</h1>
+<div class="card"><h2>两组数据给出的信号不同</h2>近邻法在外部队列能帮助区分部分错误，在内部留出集接近随机。样本有限，不据此拒绝预测或计算个人可信度。<p>参照为 106 例开发数据。以下仅显示汇总，不包含本次录入信息。主模型分类阈值固定为 57%。</p></div>
+<div id="studyBody">正在读取本机汇总…</div></section>
+</article></main><script src="/ui/studies.js"></script><script src="/ui/entry.js"></script><script src="/ui/main.js"></script><script src="/ui/scan.js"></script><script src="/ui/domain.js"></script></body></html>

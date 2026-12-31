@@ -21,3 +21,12 @@ node_modules/
 resources/
 Revise1/
 Web/
+
+MedEvidence/release/
+MedEvidence/.cuda-*/
+MedEvidence/cachedir/
+MedEvidence/public-worktree/
+*.gguf
+*.safetensors
+*.zip
+*.joblib

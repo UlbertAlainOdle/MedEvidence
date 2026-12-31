@@ -20,7 +20,7 @@ def expect(name,check):
     print(name,'PASS' if check else 'FAIL')
 
 def submit(page,mod,data,gates=()):
-    page.goto(url)
+    page.goto(url+'/?view=entry')
     page.wait_for_selector('#gateK04',state='attached')
     page.click('#routine');page.check('#showrange')
     for m in mod: page.check('#options input[value="'+m+'"]')
@@ -43,9 +43,9 @@ def submit(page,mod,data,gates=()):
         page.click('#back')
         out=run('#verified')
     page.click('#go')
-    doc=page.inner_text('#report')
+    doc='\n'.join(page.locator('#report > :not(.tool)').all_inner_texts())
     page.click('#pt')
-    return out,doc,page.inner_text('#report')
+    return out,doc,'\n'.join(page.locator('#report > :not(.tool)').all_inner_texts())
 
 def cases(page):
     # No observed IFX outcomes. Check invariants and safe suppression only.

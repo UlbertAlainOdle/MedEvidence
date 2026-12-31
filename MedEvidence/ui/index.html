@@ -2,13 +2,101 @@
 <title>MedEvidence · 临床研究工作台</title><link rel="stylesheet" href="/ui/style.css">
 <body>
 <aside><div class="brand"><svg viewBox="0 0 40 40" width="35"><rect width="40" height="40" rx="12" fill="#37debe"/><path d="M4 21h8l4-10 7 18 4-8h9" fill="none" stroke="#102d40" stroke-width="3"/></svg>MedEvidence</div>
-<small>临床工作台</small>
-<nav><button data-page="entry">＋　新建评估</button><button data-page="scan">▧　检验单识别</button><button data-page="analysis">◫　分析结果</button><button data-page="report">▤　评估报告</button><button data-page="sources">◎　医学依据</button><button data-page="study">◈　偏离研究</button></nav>
-<div class="foot"><b>●　本机离线模式</b><p>临时会话 · 不保存病例</p>RESEARCH　/　0.15.1</div></aside>
-<main><header><span>临床研究　 /　 <b id="crumb"></b></span><div><button id="theme">◐　切换主题</button> <button id="reset">清空</button></div></header>
+<nav aria-label="工作台">
+<button data-page="home">工作台总览</button><button data-page="batch">批量检测</button><button data-page="history">本地历史</button>
+<div class="navLabel">单例评估</div>
+<button data-page="entry">新建评估</button><button data-page="scan">检验单识别</button><button data-page="analysis">分析结果</button><button data-page="report">评估报告</button>
+<div class="navLabel">研究与工具</div>
+<button data-page="sources">医学依据</button><button data-page="research">已有研究</button><button data-page="study">偏离研究</button><button data-page="assistant">AI 辅助</button>
+</nav>
+<div class="foot"><b>●　本机离线模式</b><p>默认临时会话 · 手动加密归档</p>RESEARCH　/　1.0.0</div></aside>
+<main><header><b id="crumb"></b><div class="settings"><button id="density">紧凑显示</button><button id="theme">切换主题</button><button id="reset">清空会话</button></div></header>
 <article>
 <div id="banner">仅供科研验证　·　不用于诊断、选药或调整治疗</div>
-<section id="entry">
+<section id="home" hidden>
+<div class="dashboardHero">
+<svg viewBox="0 0 400 200" aria-hidden="true"><path d="M0 110h75q14 -23 28 0h33l10 15 18 -94 21 133 15 -54h39q20 -43 40 0h120" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="200" cy="110" r="7" fill="currentColor"/></svg>
+<small>MED EVIDENCE　 /　 RESEARCH　 1.0.0</small><h1>临床研究工作台</h1><p>录入或导入检验数据，在本机完成复核、分析与报告。</p>
+<div class="tool"><button class="primary" data-open="entry">＋ 新建单例评估</button><button data-open="batch">导入批量数据 →</button></div></div>
+<div class="row quickHead"><h2>常用工具</h2><span>默认临时会话 · 可手动加密归档</span></div>
+<div class="dashboardGrid">
+<button class="dashCard" data-open="scan"><strong>检验单识别</strong><span>导入图片或 PDF，逐项核对结果和区间</span></button>
+<button class="dashCard" id="openGuide"><strong>检测所需数据</strong><span>按分析项目或指标查询单位与适用条件</span></button>
+<button class="dashCard" data-open="history"><strong>本地历史与随访</strong><span>查看加密归档、恢复备份或对照趋势</span></button>
+<button class="dashCard" data-open="sources"><strong>医学依据</strong><span>查阅核心规则、参考文献与检验覆盖表</span></button>
+<button class="dashCard" data-open="research"><strong>已有研究</strong><span>查看 IFX 偏离研究与批量结局验证入口</span></button>
+<button class="dashCard" id="openCheck"><strong>本机自检</strong><span>用合成数据检查预测、导入和归档环境</span></button>
+</div>
+<dialog id="diagnostics" aria-labelledby="checkTitle"><h2 id="checkTitle">本机自检</h2><p>使用内置合成数据，不读取当前病例或历史记录。通过仅表示所测功能可运行，不能证明临床有效性。</p><div id="checkList" role="status"></div><div class="row"><button id="checkAgain">重新检查</button><button id="closeCheck" class="primary">完成</button></div></dialog>
+</section>
+<section id="batch" hidden><small>02 / BATCH ASSESSMENT</small><h1>批量检测</h1>
+<div class="batchSteps" role="group" aria-label="批量工作流程"><button type="button" id="batchStep1" aria-controls="batchFileCard"><b>01</b> 选择文件</button><button type="button" id="batchStep2" aria-controls="batchMappingCard"><b>02</b> 字段映射</button><button type="button" id="batchStep3" aria-controls="batchReviewCard"><b>03</b> 分析范围</button><button type="button" id="batchStep4" aria-controls="batchResultsCard"><b>04</b> 批量结果</button></div>
+<div class="card" id="batchFileCard"><h2>01　选择原始表格</h2><p>每行一名患者同一批次，最多 500 数据行、2 MB。支持 CSV、TSV 和 XLSX；自动识别常见中文/英文列名，原始文件保持不变。请避免包含身份信息。</p><div class="tool"><button id="batchTemplate">下载 CSV 合成模板</button><button id="batchSchema">下载字段字典</button><input type="file" id="batchFile" accept=".csv,.tsv,.xlsx"><button class="primary" id="batchParse">读取表格 →</button><button id="batchClear">清空批量会话</button></div><div class="batchOptions"><label>工作表 <select id="batchSheet" disabled><option value="0">第一个工作表</option></select></label><label>表头所在行 <input id="batchHeader" type="number" min="1" max="20" value="1"></label></div><p id="batchStatus" role="status"></p></div>
+<div class="card" id="batchMappingCard" hidden><div class="row"><h2>02　字段映射与单位</h2><span id="batchMapCount" class="pill"></span></div><p>已唯一识别的字段自动预选；未知或重复列请选择对应字段，或明确跳过。没有明确化验单位不自动导入。数值候选参考整列数量级，仅供核对，不能证明原始单位。没有候选、表头冲突或不支持的单位须手动选择或跳过。参考区间使用结果列的单位。</p><div class="tool"><button id="batchSkipUnknown">跳过所有尚未识别的列</button><button id="batchFillNative">核对后填充数值候选单位</button><button id="batchDictionaryUnits">按已核实数据字典填充单位</button><button id="batchRestoreMap">恢复自动匹配</button></div><div id="batchMapping" class="tableScroll"></div><label class="check"><input type="checkbox" id="batchDropInvalid"> 将无法解析的普通数值单元格按缺失处理，保留同一行其他有效数据（不会自动忽略无效编码或矛盾数据）</label><p id="batchMapStatus" role="status"></p><button class="primary" id="batchApply" disabled>应用映射并预览 →</button></div>
+<div class="card" id="batchReviewCard" hidden><h2>03　选择分析范围</h2>
+<div id="batchPlan" class="batchPlan"><div class="row"><h3>专项检测</h3><div><button id="batchRoutine">仅常规</button> <button id="batchAll">全选可用专项</button></div></div><div id="batchDefaultModules" class="grid"></div><p>仅列出有检验数据支持的专项。源表指定的范围优先。</p>
+<details class="card"><summary>联合分析 <span id="batchJointCount"></span></summary><p>勾选研究表示已核实其适用条件。原表指定的研究和地区条件优先。无条件的公式仍自动核对。</p><div id="batchJointPlan"></div><details><summary>排除自动联合分析</summary><div id="batchExcludePlan"></div></details></details>
+<details><summary>地区研究 <span id="batchRegionCount"></span></summary><div id="batchRegionalPlan"></div></details><div id="batchConditions"><h3>确认适用条件</h3><p>仅补原表缺项，个别例外请单行填写。</p><div id="batchCommonGates"></div></div><div id="batchMissing"></div>
+<div id="batchPlanStatus" role="status"></div><div id="batchCoverage"></div></div>
+<div id="batchExtras"><details><summary>本院参考区间模板（可选）</summary><div class="tool"><button id="batchImportRanges">导入本院参考区间模板</button><button id="batchClearRanges">移除统一区间</button><input id="batchRangeFile" type="file" accept=".json" hidden></div><p id="batchRangeStatus" role="status">可使用单例导出的同一格式；只补没有区间、原单位完全相同的结果。</p></details><details class="card" id="batchRowEditor"><summary>单行补充资料与检测范围</summary><label>选择表格行 <select id="batchEditRow"></select></label><p>仅补充源表缺失资料；表内已填写的值不可在此改写。可为此行单独设置专项和研究计划，或者重置为统一设置。</p><label class="check"><input type="checkbox" id="batchRowNoCommon"> 此行不继承统一补充资料</label><details><summary>单独选择检测范围和联合研究（可选）</summary><label class="check"><input type="checkbox" id="batchRowOwnPlan"> 使用该行独立范围/研究条件</label><div id="batchRowModules" class="grid"></div><div id="batchRowRules"></div></details><div id="batchRowContext" class="grid"></div><div id="batchRowGates"></div><div class="tool"><button id="batchRowSave">保存此行补充</button><button id="batchRowReset">重置此行补充</button></div><p id="batchRowStatus" role="status"></p></details>
+<details id="batchLines"><summary>查看原表行或跳过个别行</summary><div id="batchPreview"></div></details></div><p id="batchReviewStatus" role="status"></p><div class="batchActions"><label class="check"><input id="batchConfirmed" type="checkbox" disabled> 已核对本批次的原始数据、单位、患者归属、采样时间和适用条件</label><button class="primary" id="batchRun" disabled>执行有效行 →</button></div></div>
+<div class="card" id="batchResultsCard" hidden><h2>04　批量结果</h2><p id="batchProgress" role="status"></p><div id="batchResultCoverage"></div><div id="batchResults"></div><div id="batchDetail"></div><details id="validation" hidden><summary>IFX 科研验证 · 配对第 52 周结局</summary>
+<p>先下载本批次模板。只填 healed52 列，黏膜愈合填 1，未愈合填 0，未知留空。保留批次号和原表行号。请逐例核实患者与时间点，每人限一行。重新评估后需使用新模板。偏离行只要有预测和有效结局就参与配对，双击信任或撤销都不改变统计纳入。</p>
+<div class="tool"><button id="outcomeTemplate">下载结局模板</button><button id="outcomePick">读取已填 CSV</button><input type="file" id="outcomeFile" accept=".csv" hidden><button id="outcomeClear">清除结局</button></div>
+<p id="outcomeStatus" role="status"></p><div id="outcomePreview" hidden><label class="check"><input type="checkbox" id="pairOK">已逐行核对患者及第 52 周内镜结局，每人仅一次，结局未参与预测</label>
+<button id="scoreCohort" disabled>计算验证指标</button></div>
+<div id="scoreResults"></div><button hidden id="scoreExport">导出科研汇总 JSON</button></details><div class="tool"><button id="batchExportCsv" disabled>导出汇总 CSV</button><button id="batchExport" disabled>导出完整 JSON</button><button id="batchSave" disabled>加密保存到本地历史</button></div></div>
+</section>
+<section id="history" hidden>
+<div class="row historyHead"><h1>本地历史</h1><button id="historyLock">锁定并清空已解密内容</button></div>
+<p>仅保存在当前浏览器和访问地址。口令不会保存或上传，遗忘后无法找回。清除浏览器数据前请备份密文。</p>
+<div class="card" id="historyArchives">
+<div class="row historyHead"><h2>已保存记录</h2><button id="historySaveSingle">保存当前单例结果</button></div>
+<div id="historySaveForm" hidden>
+<h3 id="pendingTitle"></h3>
+<label>设置归档口令（至少 12 个字符）<input id="historyPassword" type="password" autocomplete="off" maxlength="256"></label>
+<label id="historyConsentRow" class="check"><input id="historyConsent" type="checkbox"> 确认允许将已复核结果保存到此浏览器</label>
+<button id="historyCommit" class="primary" disabled>加密保存</button> <button id="cancelArchive">取消</button>
+</div>
+<p id="historyStatus" role="status"></p>
+<p>在对应记录旁输入原口令即可查看。打开的是归档时的结果，不会重新运行模型。</p>
+<div id="historyList"></div>
+<details id="restorePanel"><summary>从加密备份恢复</summary>
+<p>仅支持本系统的密文备份，不覆盖已有记录。</p>
+<div class="restoreControls"><label>备份原口令<input id="restorePassword" type="password" autocomplete="off" maxlength="256"></label>
+<button id="restorePick">选择加密备份文件</button><input type="file" accept=".json" hidden id="restoreFile"></div><p id="restoreStatus" role="status"></p></details>
+</div>
+<div class="card" id="trendPanel" hidden><h2>随访对照</h2><p>解密上次的单例归档后，可与当前单例对照。采样日期由本人核实，系统不自动关联患者。每次打开一份历史单例，确认后加入本次趋势。离开历史页或锁定会清空对照。</p>
+<div class="grid"><label>归档样本日期<input id="priorDate" type="date"></label><label>当前样本日期<input id="currentDate" type="date"></label></div>
+<label class="check"><input id="samePerson" type="checkbox">已核对为同一患者、不同采样时间，检验方法和单位可比</label>
+<button id="compareVisits">加入趋势并对照</button> <button id="clearVisits">清空趋势</button><p id="pinCount"></p><div id="trendPlot"></div><p id="trendStatus" role="status"></p><div id="visitTable"></div></div><div id="historyReadout" class="card" hidden><div class="row historyHead"><h2>已解密记录</h2><button id="historyDownload" hidden>下载已解密 JSON（明文）</button></div>
+<div id="historySummary" hidden></div><details id="historyRaw"><summary>查看完整 JSON</summary><pre id="historyDetail" hidden></pre></details></div>
+</section>
+
+<section id="research" hidden><small>04 / RESEARCH LIBRARY</small><h1>已有研究</h1><div class="dashboardGrid"><div class="card"><h2>医学依据与研究登记</h2><p>浏览现已接入的公式、指南、研究及适用范围。</p><button data-open="sources">查看医学依据 →</button></div><div class="card"><h2>IFX 结局验证</h2><p>完成批量预测后，在批量结果中单独导入结局，查看 ROC、PR、校准与混淆矩阵。</p><button data-open="batch">前往批量检测 →</button></div><div class="card"><h2>IFX 分布偏离研究</h2><p>探索分布距离与预测错误之间的关系；显示既有汇总结果。</p><button data-open="study">打开研究 →</button></div></div></section>
+<section id="assistant" hidden>
+<small>本地语言模型　/　科研预览</small>
+<h1>患者沟通与解读</h1>
+<p>轻量模式准备就诊问题，增强模式汇总多项结果，供医生核对后向患者解释。</p>
+<div class="card" id="languagePanel">
+<div class="row"><select id="languageMode" aria-label="辅助模式"><option value="light">轻量建议 · Qwen3 4B</option><option value="large">患者解读 · 离线模板</option></select><button id="languageCheck">检查本地模型</button></div>
+<p id="languageModel" role="status"></p>
+<div id="languageLarge" hidden>
+<p>选择要解释的项目。根据本次结果、已有依据和适用限制整理草稿，附上就诊问题。</p>
+<div id="languageScope"></div><div id="reportExtras"></div>
+<p id="languageEmpty" hidden>请先完成一次单例评估。</p>
+<small>医生复核清单涵盖本次全部评估。此模式不加载语言模型。</small>
+</div>
+<div id="languageLight"><label>主题<select id="languageTopic"></select></label>
+<p id="languageFact"></p>
+<label id="languageCaseLabel" hidden><input type="checkbox" id="languageCase"> 结合本次分级生成问题</label>
+<p id="languageRenal" hidden></p><h3 id="languageHeading">模型可见的通用说明</h3><p id="languageSource"></p>
+<p>点击生成后，本地模型只读取上方说明。原始数值、病历、原图和历史记录均不传入模型。</p></div>
+<div class="tool"><button id="languageRun" class="primary" disabled>生成沟通问题</button><button id="languageBack" data-open="report">返回报告</button><button id="languageEntry" data-open="entry">新建单例评估</button></div>
+<div id="languageState" role="status"></div>
+<div id="languageOutput" hidden><h3 id="languageTitle">就诊问题 · 供医生审阅</h3><button id="languageAudience" hidden aria-pressed="false">仅预览患者正文</button><div id="patientOverview"></div><ol id="languageQuestions"></ol><div id="patientSynthesis"></div><div id="clinicianChecklist"></div><p>草稿不参与计算、报告打印或归档。请逐句核对后使用。</p><button id="languageClear">清除草稿</button></div>
+</div></section>
+<section id="entry" hidden>
 <div class="row"><div><small>01　/　ASSESSMENT</small><h1>新建评估</h1></div><div class="examples"><button id="scanOpen">导入检验单</button> <button id="riskDemo">心肾代谢示例</button> <button id="hepDemo">慢乙肝示例</button> <button id="bloodDemo">血常规示例</button> <button id="demo">载入合成示例 · 71 项　↗</button></div></div>
 <form autocomplete="off" id="case"><div class="layout"><div>
 <div class="card"><div class="row"><h2>分析范围</h2><div><button type="button" id="routine">仅常规检验</button> <button type="button" id="all">全选专项</button></div></div><p>常规检验始终可用。以下专项按需勾选。</p><div id="options" class="grid"></div>
@@ -20,7 +108,8 @@
 <details class="card" id="riskPanel"><summary>心血管、肾脏与代谢 · 补充资料</summary>
 <p>按需填写，未知请留空。心血管需 TC、HDL-C，代谢需 GLU、TG、HDL-C，肾脏需选肾功能专项并填写 SCr。请在下方联合分析确认适用条件。</p>
 <div id="riskFields" class="grid"></div><div id="kidneyRegion"></div><p>仅 KFRE 需要。请选择通常接受肾病管理的地区，临时就诊地点不作为依据。无法确定时留空。</p></details>
-<div class="card" id="conditions"><h2>研究适用条件</h2><div class="grid" id="context"></div><div id="checks"></div></div>
+<details class="card" id="regionalPanel"><summary>地区匹配研究 · CVD、代谢综合征和血脂</summary><p>以已选长期生活地区匹配已接入的研究或标准。地区不代表族裔，也不代表已完成本院临床校准。请填上方心肾代谢补充资料和所需检验值，然后逐项确认。</p><div id="regionalFields" class="grid"></div><div id="regionalGates"></div><p>血常规仍优先使用实际检验机构的参考区间；不按国籍或人种自动代填 ANC 下限。未验证的地区/人群或资料不足时明确暂停，不借用其他地区的概率。</p></details>
+<div class="card"><label>采样日期（随访对照可选）<input id="sampleDate" type="date"></label></div><div class="card" id="conditions"><h2>研究适用条件</h2><div class="grid" id="context"></div><div id="checks"></div></div>
 <div class="card"><h2>检验数据</h2><p>录入同一人、同一批次的检验值，先核对原单位。研究阈值由系统计算，无需手填。</p>
 <label><input type="checkbox" id="showrange"> 使用检验单参考区间（可选）</label>
 <p>未提供区间时不标高低，需要本地上下限的分析会提示缺项。</p>
@@ -39,16 +128,29 @@
 <div class="card"><div class="tool">
 <input type="file" id="scanFile" accept=".jpg,.jpeg,.png,.pdf" aria-label="检验单文件">
 <label>第 <input type="number" id="scanPage" value="1" min="1" step="1" style="width:75px"> 页</label>
-<button id="readPage" class="primary">识别本页</button><button id="discard">移除原图与候选</button>
+<button id="readPage" class="primary">识别本页并生成复核表</button><button id="discard">移除原图与候选</button>
 </div><p>单份 ≤12 MB · JPG / PNG / PDF。请选正向、清晰的报告，每页单独核对。切换患者前先清空整个会话。</p>
 <b id="scanStatus" role="status">请先选择文件。只匹配有明确结果列、单位列的检验表。</b></div>
-<div id="reviewPanel" hidden><div class="scanLayout">
+<div id="reviewPanel" hidden>
+<div class="card" id="scanCsvPanel">
+<div class="row"><h2>医生复核表</h2><span id="scanCsvPage"></span></div>
+<div class="tool"><button id="scanDraft" class="primary">① 下载待复核 CSV</button><button id="scanPick">② 导入已核对 CSV</button><input type="file" id="scanCsvFile" accept=".csv" hidden><button id="scanWide" disabled>导出批量检测 CSV</button></div>
+<p>每项一行。对照原单修正后，在「复核」列填<strong>已核对</strong>（含区间）、<strong>仅数值</strong>或<strong>跳过</strong>。未核对项不会写入。保留表头与所有行，另存为 CSV UTF-8。</p>
+<p>导回同一文件的同一页，核对患者和批次后写入。也可直接在下方复核。CSV 为明文，请妥善保管。</p>
+<b id="scanCsvStatus" role="status"></b></div>
+<div class="scanLayout">
 <div class="card preview"><div class="row"><h2>原始页面</h2><button id="zoom">放大 / 还原</button></div>
 <div id="viewport"><div id="sheet"><img alt="检验单原页" id="original"><div id="locator" hidden></div></div></div>
-<p>点击候选项目定位原图。请核对数值、小数点、单位和项目所在行。</p></div>
-<div class="card"><h2>候选项目</h2><p>仅可勾选核实无误的项目。漏识别或有疑问的项目请回到表单手动录入，不导入参考区间。</p><div id="candidates"></div>
-<label class="check"><input type="checkbox" id="sameCase"> 已确认勾选项来自同一患者、同一批次，与现有录入一致</label>
-<button id="applyScan" class="primary" disabled>写入已复核项</button><p id="scanHint"></p></div></div></div>
+<p>请对照原单核实项目、数值、小数点及单位。含 &lt; 或 &gt; 的结果不能直接录为等值。</p></div>
+<div class="card scanReview"><div class="row"><h2>逐项复核</h2><button id="scanAdd">＋ 补录漏项</button></div>
+<p>点项目查看原行，左、右两段上下显示，中间有重叠。数值和区间分别确认，未勾选的内容不会写入。</p>
+<div id="scanProgress" role="status"></div>
+<div class="scanFilters" role="group" aria-label="复核筛选">
+<button data-filter="all">全部</button><button data-filter="pending">待确认</button><button data-filter="blocked">需处理</button><button data-filter="done">已确认</button><button data-filter="ignored">已忽略</button></div>
+<div id="scanEditor" hidden></div>
+<div id="candidates"></div><p id="scanEmpty" hidden>此分类暂无项目。</p>
+<div id="scanFinish"><label class="check"><input type="checkbox" id="sameCase"> 已确认勾选项来自同一患者、同一批次，与现有录入一致</label>
+<button id="applyScan" class="primary" disabled>写入已复核项</button><p id="scanHint"></p></div></div></div></div>
 </section>
 <section id="analysis" hidden></section><section id="report" hidden></section><section id="sources" hidden>
 <small>04　/　EVIDENCE</small><h1>医学依据</h1><div id="refs"></div>
@@ -57,4 +159,4 @@
 <small>IFX　/　探索性验证</small><h1>偏离越大，预测越容易出错吗？</h1>
 <div class="card"><h2>两组数据给出的信号不同</h2>近邻法在外部队列能帮助区分部分错误，在内部留出集接近随机。样本有限，不据此拒绝预测或计算个人可信度。<p>参照为 106 例开发数据。以下仅显示汇总，不包含本次录入信息。主模型分类阈值固定为 57%。</p></div>
 <div id="studyBody">正在读取本机汇总…</div></section>
-</article></main><script src="/ui/studies.js"></script><script src="/ui/entry.js"></script><script src="/ui/main.js"></script><script src="/ui/scan.js"></script><script src="/ui/domain.js"></script></body></html>
+<section id="inputGuide" hidden><button data-open="home">← 工作台总览</button><h1>检测所需数据</h1><input type="search" id="searchGuide" aria-label="搜索检测或指标" placeholder="搜索检测或指标，如 IFX、SCr、Hb"><p id="guideCount"></p><div id="guideList"></div></section></article></main><script src="/ui/catalog.js"></script><script src="/ui/studies.js"></script><script src="/ui/entry.js"></script><script src="/ui/main.js"></script><script src="/ui/scan.js"></script><script src="/ui/scan_review.js"></script><script src="/ui/scan_csv.js"></script><script src="/ui/domain.js"></script><script src="/ui/batch_plan.js"></script><script src="/ui/research.js"></script><script src="/ui/workspace.js"></script><button id="toTop" hidden>↑ 回到顶部</button><script src="/ui/shell.js"></script><script src="/ui/patient_draft.js"></script><script src="/ui/local_language.js"></script></body></html>

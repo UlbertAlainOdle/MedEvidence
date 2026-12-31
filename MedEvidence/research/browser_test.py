@@ -11,7 +11,7 @@ with sync_playwright() as pw:
  t=b.new_page(viewport={'width':1380,'height':910})
  t.set_default_timeout(4000)
  t.on('pageerror',lambda e:print('ERROR',e))
- t.goto(f'http://127.0.0.1:{srv.server_port}')
+ t.goto(f'http://127.0.0.1:{srv.server_port}/?view=entry')
  t.click('#demo')
  assert t.locator('#labs input').evaluate_all('els=>els.length===213 && els.every(e=>e.value!=="")')
  assert t.locator('#riskFields input,#riskFields select').evaluate_all('els=>els.every(e=>e.value!=="")')
@@ -33,11 +33,16 @@ with sync_playwright() as pw:
  assert 'TreeSHAP' in t.inner_text('#analysis')
  assert 'IFX 多变量分布偏离' in t.inner_text('#analysis')
  t.click('#go')
+ t.click('#shortDoc')
+ assert '原始输入与参考区间' not in t.inner_text('#report') and '常规检验' in t.inner_text('#report')
+ if '--samples' in sys.argv:
+    t.pdf(path=str(Path(__file__).resolve().parents[1]/'samples'/'brief.pdf'),format='A4',print_background=True)
+ t.click('#doc')
  brief=t.locator('#report .brief')
  assert '未来 10 年首次心血管事件风险' in brief.inner_text() and '3.5%' in brief.inner_text()
  assert 'TSAT 10%' in brief.inner_text() and brief.locator('.summaryCues .attention').count()==3
  assert brief.locator('.metrics .attention').count()==2 and not brief.locator('.marked').count()
- assert '低于论文分类阈值 57%' in brief.locator('.metrics .attention').first.inner_text()
+ assert '低于主模型分类阈值 57%' in brief.locator('.metrics .attention').first.inner_text()
  assert brief.locator('.metrics .favorable').count()==5 and '超出参考范围' not in brief.inner_text()
  assert brief.locator('.metrics + .summaryCues').count()==1
  tables=t.locator('#report .labReport')

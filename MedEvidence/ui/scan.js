@@ -1,6 +1,8 @@
 let scanId=0, staged=[]
 function clearScan(remove=true){
  scanId++
+ resetScanCsv()
+ closeScanEditor();activeScan=null;scanFilter="all"
  staged=[]
  $('candidates').replaceChildren()
  $('original').removeAttribute('src')
@@ -22,38 +24,29 @@ $('zoom').onclick=()=>{$('sheet').style.width=$('sheet').style.width==='180%'?'1
 function locate(row){
  const h=$('locator')
  h.hidden=false
- h.style.top=row.top*100+'%'
+ h.style.left=(row.left||0)*100+'%'
+ h.style.right=(1-(row.right||1))*100+'%'
+ $('viewport').scrollLeft=(row.left||0)*$('sheet').clientWidth
+ const slope=scanCsvSlope
+ const offset=slope*((row.left||0)-.5)*$('sheet').clientWidth
+ h.style.transformOrigin='top left'
+ h.style.transform='skewY('+Math.atan(slope)+'rad)'
+ h.style.top='calc('+row.top*100+'% + '+offset+'px)'
  h.style.height=(row.bottom-row.top)*100+'%'
- $('viewport').scrollTop=Math.max(0,row.top*$('sheet').clientHeight-100)
+ $('viewport').scrollTop=Math.max(0,row.top*$('sheet').clientHeight+offset-100)
 }
 function canWrite(row){
  return !row.warnings.length&&row.value&&$(row.key).value===''&&!$('lo'+row.key).value&&!$('hi'+row.key).value
 }
-function reviewSelection(){
- const n=staged.filter(r=>r.check.checked).length
- $('applyScan').disabled=!n||!$('sameCase').checked
- $('scanHint').textContent='已逐项确认 '+n+' 项。导入后仍需在表单中确认，系统不会自动分析。'
-}
-$('sameCase').onchange=reviewSelection
+$('sameCase').onchange=()=>reviewSelection()
 function displayRows(data){
  staged=data.rows
- $('scanStatus').textContent=data.issue||('第 '+data.page+' / '+data.pages+' 页 · 匹配 '+staged.length+' 行，'+staged.filter(r=>r.warnings.length).length+' 行需手动复查。未匹配项目不会出现。')
+ prepareScanCsv(data)
+ $('scanStatus').textContent=data.issue||('第 '+data.page+' / '+data.pages+' 页 · 匹配 '+staged.length+' 行，'+staged.filter(r=>r.warnings.length).length+' 行需手动复查。漏项请对照原单补录。')
  $('reviewPanel').hidden=false
  $('original').src='data:image/jpeg;base64,'+data.preview
- for(const r of staged){
-  const div=document.createElement('div'),btn=document.createElement('button'),msg=document.createElement('span')
-  const box=document.createElement('input')
-  box.type='checkbox';box.id='check_'+r.key+'_'+$('candidates').childElementCount
-  box.setAttribute('aria-label','确认 '+terms[r.key]);box.disabled=!canWrite(r);r.check=box
-  const title=terms[r.key]
-  btn.textContent=title+' ↗';btn.onclick=()=>locate(r)
-  msg.textContent=r.warnings.length?r.warnings.join(' · '):box.disabled?'表单已有记录，请手动核对':r.value+' '+r.unit
-  if(box.disabled)msg.className='warn'
-  div.className='line'
-  box.onchange=()=>{locate(r);$('sameCase').checked=false;reviewSelection()}
-  div.append(btn,msg,box)
-  $('candidates').append(div)
- }
+ $('scanAdd').hidden=!!data.issue&&!staged.length
+ for(const r of staged)addScanRow(r)
  reviewSelection()
 }
 $('readPage').onclick=async()=>{
@@ -76,14 +69,21 @@ $('readPage').onclick=async()=>{
 }
 $('applyScan').onclick=()=>{
  const chosen=staged.filter(r=>r.check.checked)
- if(!$('sameCase').checked||!chosen.length)return
+ if(editingScan||!$('sameCase').checked||!chosen.length)return
  if(chosen.some(r=>!canWrite(r))){$('scanHint').textContent='表单中已有同项数据或参考范围，已取消本次导入。';return}
+ let applied=0
  for(const r of chosen){
+  importedScans.set(r.key,{page:Number($('scanPage').value),method:r.manual?'manual':r.changed?'corrected':'ocr',via:r.fromCsv?'csv':'page',
+   original:r.manual?null:r.original,value:r.value,unit:r.unit,interval:r.refCheck?.checked?r.interval:null})
   $(r.key).value=r.value
   if($('unit'+r.key))$('unit'+r.key).value=r.unit
+  if(r.refCheck?.checked&&r.interval){
+   $('lo'+r.key).value=r.interval[0]??'';$('hi'+r.key).value=r.interval[1]??''
+   $('showrange').checked=true;applied++
+  }
  }
  $('confirm').checked=false
  all('#match input').forEach(e=>e.checked=false)
- $('banner').textContent=(example?'合成示例 · ':'')+'本页已写入 '+chosen.length+' 项复核值 · 请检查是否存在漏项，参考范围需手填'
+ setEntryNotice((example?'合成示例 · ':'')+'本页已写入 '+chosen.length+' 项复核值和 '+applied+' 项参考区间 · 请核对漏项')
  clearScan();chooseGroup('已填');refresh();page('entry')
 }

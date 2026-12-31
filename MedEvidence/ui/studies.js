@@ -67,7 +67,7 @@ function studyPanel(k,body,appendix='',compact=false){
   '<div class="finding">'+(ok?body:'<b>'+why+'</b>')+'</div>'+
   '<div class="studyfacts">'+field('研究证据',evidence,grade?'grade'+grade:'')+field(k==='K04'?'校准版本':'地区对照',region,pop?'pop'+pop.level:'')+field('分布偏离',shift)+field('预测稳定性',stability)+'</div>'+
   '<div class="studytext">'+'<p><b>适配说明</b>'+fit+'</p>'+
-  '<p><b>适用条件</b>'+gate+'</p><p><b>研究依据</b>'+src+' · 研究待审</p>'+
+  '<p><b>适用条件</b>'+gate+'</p><p><b>研究依据</b>'+(k==='I'?src+' · '+ifxLinks()+' · 项目内部证据评级待复核':(rule?refLink(rule.url,src):src)+' · 研究待审')+'</p>'+
   '<p><b>'+(rule?'相关输入':'研究说明')+'</b>'+basis+'</p></div>'+appendix+'</div>'
 }
 function notRun(){

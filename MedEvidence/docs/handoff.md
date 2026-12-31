@@ -1,5 +1,7 @@
 # 实施交接
 
+> 新对话请先看[当前交接](start-here.md)。下方从早期版本开始记录，最初分工不代表当前待办。
+
 当前阶段已有 [证据目录](first-batch.md)、[34 字段字典](fields.csv)、[IFX 数据核对](ifx.md) 和 [科研参考函数](../research/reference.py)。工作目录为 MedEvidence。v0.3 已有临时评估工作台与患者预览，无云接口或正式临床批准。以下为最初分工，完成项见文末。
 
 ## 可独立分工的任务
@@ -101,3 +103,27 @@ P1 同国绿，P2 同洲跨国黄，P3 跨洲红，PU 未知灰。旧版 P 定�
 ## v0.13.0 地理对照
 
 两份目录按洲分组。中国大陆七大区为产品展示约定，江苏已并入华东，兼容旧 js 输入。IFX 改用 homeRegion，careRegion 仅用于 KFRE 长期肾病管理地区。跨区、跨国和跨洲不按距离给分。当前各模型均不按族裔调分，不收集无明确用途的族裔信息。新模型须区分研究队列背景、公式实际输入和本地验证。
+
+## v0.17.0 检测目录
+
+ui/catalog.js 汇总 need、联合规则和 /regional-spec 的地区版本字段。新增检测时同步检查总览搜索、批量按行筛选及医学依据。/ifx-paper 仅提供固定 Web/124353.pdf。使用 python -B research/catalog_browser_test.py --samples 更新合成截图，核对文献链接见 link-check.md。 
+
+## v0.18.0
+
+见 [科研与随访](validation.md)。入口 ui/research.js、research/validation.py。回归命令 python -B -m unittest discover -s research、python -B research/batch_general_browser_test.py、python -B research/browser_test.py、python -B research/five_cases.py。使用合成数据，不向预测路径合并结局。后续仍需多时间点管理、多院 OCR 验证及离线安装环境测试。AI 暂缓。
+
+## v0.19.0
+
+多时间点图和两次对照复用 ui/research.js。research/check_scan.py 覆盖合成 PNG、PDF、双栏令牌和区间确认。research/browser_test.py --samples 输出精简与完整报告。
+
+Windows x64 构建使用纯净 Python 3.12 环境，按 requirements.txt 安装依赖，另装 pyinstaller 6.22.3 与 opencv-python 4.10.0.84。运行 python build_windows.py 构建到 release/MedEvidence。用开发环境执行 python -B research/package_release.py 生成 ZIP 并在临时目录启动核对。构建不覆盖已有同名输出。发布前确认目录无原始病例、开发集、密钥和临时文件。开发版使用训练参照，独立包禁用多变量个体偏离。
+
+## v0.20.0
+
+ui/shell.js 负责外观、章节跳转和合成自检。运行 python -B research/shell_browser_test.py 生成日夜预览并核对小屏。research/five_cases.py 仅提取正文，排除工具栏的章节选项。试用安排见 [医生试用清单](pilot.md)。
+
+构建环境沿用 0.19.0，当前输出 release/0.20.0/MedEvidence。python -B research/package_release.py 生成独立 ZIP、启动测试和校验文件。已有 ZIP 使用 --verify-only 复测。python -B research/check_install.py 在临时用户目录重定向桌面路径，测试安装、快捷方式和拒绝覆盖。已在开发机完成，未在第二台干净 Windows 上测试。开发队列未打包。尚未进行临床试用或接入 AI。
+
+## v1.0.0 Research
+
+[候选包验收记录和复测步骤](v1.0-validation.md) · [安装与备份](offline.md)。保留 0.20.0 归档回退路径。干净 Windows 断网验收和独立医生试用待完成。

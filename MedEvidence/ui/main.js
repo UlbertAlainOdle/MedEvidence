@@ -7,7 +7,7 @@ function clinical(text){
 }
 const patientNames={I:'IFX 疗效预测',K:'肾小球滤过率',L:'肝纤维化初筛',H:'血红蛋白分级'}
 const sources={
- I:'WJG 124353 · 表 2 与图 3C · DOI 10.3748/wjg.124353｜候选 B。三中心 192 例，外部 60 例。AUC 0.800，ACC 78.3%，Brier 0.1344。仅适用于既往未用生物制剂的克罗恩病患者。模型本身不含年龄，工作台对超出 11–59 岁的输入暂缓。',
+ I:ifxPaper.citation+' · 表 2 与图 3C · DOI '+ifxPaper.doi+'｜候选 B。三中心 192 例，外部 60 例。AUC 0.800，ACC 78.3%，Brier 0.1344。仅适用于既往未用生物制剂的克罗恩病患者。模型本身不含年龄，工作台对超出 11–59 岁的输入暂缓。',
  K:'CKD-EPI 2021 · Inker 等，NEJM，PMID 34554658｜候选 A。按血清肌酐、年龄及性别估算，分级依据 NKF 的 GFR 分类。成人适用，18–25 岁另需复核青年公式。',
  L:'AASLD 2023 · PMID 36727674，图 2｜候选 B。本版限 35–65 岁、非急性期的脂肪性肝病评估。FIB-4 = 年龄 × AST ÷ (PLT × √ALT)。',
  H:'WHO 2024 · Hb 指南表 3–5｜候选 A。限 15–65 岁非孕、不吸烟、居住海拔低于 500 m 且未调整的 Hb。女性低于 120、男性低于 130 g/L 进入分级。'}
@@ -17,11 +17,23 @@ const choice=(k,t,vals)=>'<label>'+t+'<select id="'+k+'"><option value="">待确
 const card=(h,b)=>'<div class="card"><h2>'+h+'</h2>'+b+'</div>'
 let rules,fields,need,result,snapshot,example=false,revision=0,review=false
 const mods=()=>all('#options input:checked').map(e=>e.value)
+const researchNotice=$('banner').textContent
+let entryNotice=researchNotice
+function setEntryNotice(text){
+ entryNotice=text
+ if(!$('entry').hidden)$('banner').textContent=text
+}
 function page(id){
+ if(!$(id))return
+ if(id==='assistant')openLanguage()
+ else if(!$('assistant').hidden)clearLanguage(true)
+ if(id!=='history'&&typeof lockHistory==='function')lockHistory()
+ if(id==='history'&&typeof renderHistory==='function')renderHistory()
  $('banner').hidden=['study','sources','scan'].includes(id)
+ $('banner').textContent=id==='entry'?entryNotice:researchNotice
  if(['analysis','report'].includes(id)&&!result)$(id).innerHTML=card('暂无有效结果','请先完成录入和分析。修改输入后需重新计算。')
  all('section').forEach(e=>e.hidden=e.id!==id)
- all('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.page===id);if(b.dataset.page===id)$('crumb').textContent=b.textContent.slice(2)})
+ all('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.page===id);if(b.dataset.page===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');if(b.dataset.page===id)$('crumb').textContent=b.textContent})
  window.scrollTo(0,0)
 }
 const baseGroups={M0:'血常规',Lyn0:'血常规',PLT0:'血常规',HB0:'血常规',ESR0:'炎症',CRP0:'炎症',Cr0:'肾功能与电解质',UA0:'肾功能与电解质',Ca0:'肾功能与电解质'}
@@ -46,6 +58,9 @@ function chooseGroup(g){
 }
 const riskLabels={sbp:'SBP · mmHg',dbp:'DBP · mmHg',waist:'WC 腰围 · cm',uacr:'尿 UACR · mg/g',ogtt:'OGTT 2h · mmol/L（可选）',bpRx:'高血压正接受降压治疗',smoke:'当前吸烟',dm:'糖尿病史'}
 let regionReview=[]
+let regionalSpec
+const regionalKeys=['tgRx','hdlRx','proteinuria','exercise','lipidFasting','ldlMethod','waistStandard']
+const regionalGates=['regionalCvd','regionalHisayama','regionalMets','regionalLipids']
 const riskKeys=Object.keys(riskLabels)
 const adultKeys=['ast','PLT0','neu','eos','tbil','ALB0','na','urea','apob','hscrp','pot','mg','phos','glu','a1c','tc','hdl','ldl','tg','b12']
 function matches(){
@@ -97,10 +112,13 @@ function matches(){
  $('matchEmpty').hidden=count>0
 }
 function refresh(){
+ if(typeof clearLanguage==='function')clearLanguage(true)
  result=null;revision++;review=false;$('warning').innerHTML=''
+ delete $('report').dataset.printState
  $('report').innerHTML=$('analysis').innerHTML=''
  const a=mods(),selected=planned()
  const keys=[...new Set([...a.flatMap(m=>need[m]),...selected.flatMap(planContext)])]
+ if(regionalGates.some(k=>$(k)?.checked))for(const k of ['age','sex'])if(!keys.includes(k))keys.push(k)
  if(riskKeys.some(present)||['tc','hdl','tg','glu'].some(present))for(const k of ['age','sex'])if(!keys.includes(k))keys.push(k)
  if(adultKeys.some(present)&&!keys.includes('age'))keys.push('age')
  if(['ALB0','PLT0','tbil'].every(present)&&!keys.includes('sex'))keys.push('sex')
@@ -133,7 +151,7 @@ function refresh(){
 }
 function payload(){
  const modules=mods(),data={},ranges={},units={}
- for(const k of new Set([...modules.flatMap(m=>need[m]),...fields.map(row=>row[0]),...riskKeys,'careRegion','homeRegion',...['age','sex'].filter(k=>!$(k).disabled)])){
+ for(const k of new Set([...modules.flatMap(m=>need[m]),...fields.map(row=>row[0]),...riskKeys,...regionalKeys,'careRegion','homeRegion',...['age','sex'].filter(k=>!$(k).disabled)])){
   let e=$(k)
   if(e.value!=='')data[k]=e.type==='number'?Number(e.value):e.value
   if((k==='careRegion'||k==='homeRegion')&&e.value==='cn')data[k]=$(k+'Area').value||'cn'
@@ -143,6 +161,7 @@ function payload(){
    if(pair.some(Boolean))ranges[k]=pair.map(v=>v===''?null:Number(v))
   }
  }
+ for(const k of regionalGates)if($(k).checked)data[k]='yes'
  return {excluded:[...removedPlans],modules:modules.length?modules:["R"],data,ranges,units,checked:rules.filter(r=>r.gate&&$('gate'+r.id).checked).map(r=>r.id),confirmed:$('confirm').checked,reviewed:review}
 }
 const pct=x=>(x*100).toFixed(1)+'%'
@@ -180,7 +199,7 @@ function overview(patient,entered,assessed){
  const renalTone=code=>['G4','G5'].includes(code)?'marked':code.startsWith('G3')?'attention':code==='G1'?'favorable':''
  const add=(title,value,detail,tone='')=>rows.push('<div class="'+tone+'"><small>'+title+'</small><b>'+value+'</b><span>'+detail+'</span></div>')
  if(r.I&&!(patient&&clips.length)){
-  const label=patient?(r.I.positive?'模型估计较有可能愈合':'模型估计愈合可能性较低'):(r.I.positive?'达到':'低于')+'论文分类阈值 57%'
+  const label=patient?(r.I.positive?'模型估计较有可能愈合':'模型估计愈合可能性较低'):(r.I.positive?'达到':'低于')+'主模型分类阈值 57%'
   add('IFX · 52 周黏膜愈合概率',pct(r.I.prob),label+(clips.length?' · 已截断':'')+tag('I'),r.I.positive&&!clips.length?'favorable':'attention')
  }
  const dual=combined.find(i=>i.id==='K02')?.gfr
@@ -228,12 +247,29 @@ function overview(patient,entered,assessed){
  (cues.length?'<div class="summaryCues"><b>联合分析提示</b>'+cues.map(([tone,text])=>'<div class="'+tone+'">'+text+'</div>').join('')+'</div>':'')+
  (!rows.length&&!notes.length&&!problems.length?'<p>本次没有可展示的专项结论。未提供参考范围的项目无法判断高低。</p>':'')+'</div>'
 }
-function contents(patient=false,print=false){
+function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function regionalReport(items,patient){
+ const status={ok:'已计算',pending:'待确认',missing:'缺资料',invalid:'需复核',ineligible:'不适用',unsupported:'暂无可核验版本',partial:'部分完成'}
+ function details(r){
+  const v=r.values||{},entries=Object.entries(v.criteria||v.labels||v.points||{})
+  const source=r.url&&r.url.startsWith('https://')?'<a href="'+safeText(r.url)+'" target="_blank" rel="noopener noreferrer">'+safeText(r.source)+'</a>':safeText(r.source)
+  const more=Array.isArray(r.links)?r.links.filter(u=>u.startsWith('https://')).map((u,i)=>'<a href="'+safeText(u)+'" target="_blank" rel="noopener noreferrer">补充依据 '+(i+1)+'</a>').join('　'):''
+  return '<div class="cite">'+source+' · '+safeText(r.endpoint)+'　'+more+'</div><p>'+safeText(r.conditions)+'</p>'+
+    entries.map(([k,x])=>'<div class="line"><b>'+safeText(k)+'</b><span>'+safeText(x===true?'达到':x===false?'未达到':x===null?'待核实':x)+'</span></div>').join('')+
+    '<details><summary>计算明细及版本信息</summary><pre class="regionalValues">'+safeText(JSON.stringify(v,null,2))+'</pre></details>'
+ }
+ return items.map(r=>card(safeText(r.title)+' · '+safeText(status[r.status]||r.status),'<p>'+safeText(r.summary)+'</p>'+(patient?'':details(r)))).join('')
+}
+function reportMeta(patient=false){
+ return (example?'合成示例 · ':'')+snapshot.date+(snapshot.sampleDate?'　·　采样 '+safeText(snapshot.sampleDate):'')+'　·　MedEvidence '+workspaceVersion+'　·　'+(snapshot.signoff?'科研复核已记录（非正式签署） · '+safeText(snapshot.signoff.at)+(patient?'':' · '+safeText(snapshot.signoff.by)):'科研草稿 · 未复核')
+}
+function contents(patient=false,print=false,compact=false){
  const {results:r,blocked,clips=[],notes}=result
- let html='<p>'+(example?'合成示例 · ':'')+snapshot.date+'　·　MedEvidence 0.15.1　·　科研草稿</p>'
+ let html='<p class="reportMeta">'+reportMeta(patient)+'</p>'
  const entered=fields.filter(([k])=>k in snapshot.data)
  const assessed=Object.keys(snapshot.ranges).length
  html+=overview(patient,entered.length,assessed)
+ if(result.regional?.length)html+=regionalReport(result.regional,patient)
  const pop=result.population
  if(!patient&&Object.keys(pop.items).length)html+='<p>长期生活地区　'+pop.home+(pop.items.K04?'　｜　KFRE 管理地区　'+pop.care:'')+'　｜　地理差异不代表预测误差。</p>'
  const rangeText=k=>{
@@ -258,6 +294,14 @@ function contents(patient=false,print=false){
   html+=card('常规检验 · '+entered.length+' 项','<p>超出所填范围 '+notes.length+' 项　范围内 '+(assessed-notes.length)+' 项　未提供区间 '+(entered.length-assessed)+' 项</p>'+flagged+
    '<p>依据本次录入的检验单参考范围。专项分层另按所列研究或指南判读。</p>')
  }
+ if(compact&&!patient){
+  if(r.I)html+=ifxAlert()+'<p>IFX 主模型估计第 52 周黏膜愈合概率。结果仅供科研，不能单独据此决定用药。研究依据见 Chen AF 等，World J Gastroenterol. 2027，33(6)，124353。</p>'
+  const gaps=[...Object.entries(blocked).map(([k,why])=>names[k]+' · '+why),...result.pending.map(k=>paperName(k)+' · '+statusFor(k).why)]
+  if(gaps.length)html+=card('未出具结果',gaps.map(x=>'<div>'+safeText(x)+'</div>').join(''))
+  const details=result.combined.filter(i=>!i.metric&&!['I03','W01','W02'].includes(i.id))
+  if(details.length)html+=card('其他联合分析',details.map(i=>'<p><b>'+safeText(paperName(i.id))+'</b>　'+safeText(i.doctor)+'</p>').join(''))
+  return html+'<p>科研摘要 · 计算明细、原始输入、证据与适用限制见完整医生版。</p>'
+ }
  if(patient&&Object.keys(blocked).length)html+=card('尚未评估',Object.keys(blocked).map(m=>patientNames[m]).join('、')+' 暂无可用结果，请核对资料和适用条件。')
  if(!patient)html+=Object.keys(blocked).map(k=>studyPanel(k,'',k==='I'?ifxSections(null):'')).join('')
  for(const m of snapshot.modules){
@@ -271,7 +315,7 @@ function contents(patient=false,print=false){
     body+='<p>黏膜愈合指肠镜下没有发现黏膜溃疡。这是根据研究人群估算的结果，不能保证个人疗效。</p>'
     body+='<p>对本次估算影响较大的因素包括'+v.parts.slice(0,3).map(([n,x])=>n.replaceAll(' × ','和')+'（使估算'+(x>0?'升高':'降低')+'）').join('、')+'。这些是模型学到的关联，不能说明主动改变某项指标就会改变疗效。</p>'
    }else{
-    body+='<p>论文表 2 · '+(v.positive?'预测愈合':'预测未愈合')+'，分类阈值为 57%，距阈值 '+(100*Math.abs(v.prob-.57)).toFixed(2)+' 个百分点。该距离不代表预测正确率。</p><div class="tile"><b>论文图 3C · '+(v.high?'高':'低')+'预测应答组</b><p>分层脚本重新拟合同一套 XGBoost，预测概率为 '+pct(v.strat)+'，分组阈值约为 71.54%。</p>外部验证中，该组实际愈合率为 '+(v.high?'92.1%（35/38）':'54.5%（12/22）')+'。该比例仅描述研究人群。</div>'
+    body+='<p>主模型复现（对应论文表 2） · '+(v.positive?'预测愈合':'预测未愈合')+'，分类阈值为 57%，距阈值 '+(100*Math.abs(v.prob-.57)).toFixed(2)+' 个百分点。该距离不代表预测正确率。本地直接使用模型输出，未另加概率校准映射。</p><div class="tile"><b>论文图 3C · '+(v.high?'高':'低')+'预测应答组</b><p>分层脚本单独拟合，分层模型输出为 '+pct(v.strat)+'，本地分组阈值约为 71.54%。</p>外部验证中，该组实际愈合率为 '+(v.high?'92.1%（35/38）':'54.5%（12/22）')+'。该比例仅描述研究人群。</div>'
     appendix=ifxSections(v)
    }
   }
@@ -308,12 +352,33 @@ function contents(patient=false,print=false){
  }
  return html+'<p>仅供研究，请结合原始检查与医生讨论，勿自行停药或更换治疗。</p>'
 }
-function report(patient=false){
- $('report').innerHTML='<div class="tool"><button id="doc">医生版</button><button id="pt">患者版预览</button><button id="print">打印 / 保存 PDF</button></div><h1>'+(patient?'我的检查解读':'研究评估报告')+'</h1>'+contents(patient,true)
+// Batch uses the same report renderer, without replacing the active single-case state.
+function renderBatchAssessment(input,answer,patient=false){
+ const previous={snapshot,result,example}
+ try{
+  snapshot={...input,hints:{},date:new Date().toLocaleString()};result=answer;example=false
+  return contents(patient)
+ }finally{snapshot=previous.snapshot;result=previous.result;example=previous.example}
+}
+function report(patient=false,compact=false){
+ $('report').dataset.printState=(example?'sample':'case')+(snapshot.signoff?'Reviewed':'Draft')
+ $('report').innerHTML='<div class="tool"><button id="shortDoc">医生摘要</button><button id="doc">完整医生版</button><button id="pt">患者版预览</button><button id="print">打印 / 保存 PDF</button></div><h1>'+(patient?'我的检查解读':compact?'医生评估摘要':'研究评估报告')+'</h1>'+contents(patient,true,compact)
+ reportNavigation(patient?'pt':compact?'shortDoc':'doc')
+ $('shortDoc').onclick=()=>report(false,true)
+ if(!patient&&!compact)reviewTools()
+ const button=document.createElement('button')
+ button.textContent=patient?'患者解读草稿':'沟通提纲'
+ button.onclick=()=>{
+  $('languageMode').value=patient?'large':'light'
+  page('assistant')
+ }
+ $('report').querySelector('.tool').append(button)
  $('doc').onclick=()=>report();$('pt').onclick=()=>report(true);$('print').onclick=()=>window.print()
 }
 async function start(){
- const [fieldData,ruleData,regionData]=await Promise.all(['/fields','/rules','/regions'].map(path=>fetch(path).then(r=>r.json())))
+ const [fieldData,ruleData,regionData,regSpec]=await Promise.all(['/fields','/rules','/regions','/regional-spec'].map(path=>fetch(path).then(r=>r.json())))
+ regionalSpec=regSpec
+ if(typeof setBatchRegionDirectory==='function')setBatchRegionDirectory(regionData.groups)
  fields=fieldData;rules=ruleData
  for(const row of fields){
   if(row[3])terms[row[0]]=row[3]
@@ -340,6 +405,9 @@ async function start(){
  }
  const yesNo={yes:'是',no:'否'}
  $('riskFields').innerHTML=Object.entries({sbp:[50,280],dbp:[25,180],waist:[35,250],uacr:[.001,30000],ogtt:[.1,70]}).map(([k,[lo,hi]])=>'<label>'+riskLabels[k]+'<input id="'+k+'" type="number" min="'+lo+'" max="'+hi+'" step="any"></label>').join('')+choice('bpRx',riskLabels.bpRx,yesNo)+choice('smoke',riskLabels.smoke,yesNo)+choice('dm',riskLabels.dm,{no:'无',treated:'已确诊并治疗',untreated:'已确诊未治疗'})
+ $('regionalFields').innerHTML=choice('tgRx','高 TG 药物治疗',yesNo)+choice('hdlRx','低 HDL-C 药物治疗',yesNo)+choice('lipidFasting','空腹采血（日本版 >10 h）',yesNo)+choice('ldlMethod','LDL-C 测定方法',{direct:'直接测定',calculated:'计算值'})+choice('waistStandard','核实适用的腰围人群标准',{us:'美国 102/88 cm',europid:'欧洲 94/80 cm',asian:'亚洲 90/80 cm'})+choice('proteinuria','尿蛋白试纸阳性（≥1+）',yesNo)+choice('exercise','规律运动',yesNo)
+ const gateTitle={regionalCvd:'地区 CVD 风险',regionalHisayama:'日本久山町原始评分（独立终点）',regionalMets:'地区代谢综合征标准',regionalLipids:'地区血脂参考分层'}
+ $('regionalGates').replaceChildren(...regionalGates.map(k=>{const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.id=k;label.className='check';label.append(box,document.createTextNode(gateTitle[k]+'：'+regionalSpec.gates[k]));return label}))
  $('riskFields').addEventListener('invalid',()=>$('riskPanel').open=true,true)
  $('context').innerHTML='<label>采样年龄 · 周岁<input type="number" id="age" min="1" max="120"></label>'+choice('sex','性别',{F:'女',M:'男'})+choice('Perianal','Perianal skin tags',{0:'无',1:'有'})+'<label>居住海拔 · m<input type="number" id="altitude" min="0" step="any"></label>'
  $('checks').innerHTML=Object.entries(flags).map(([m,k])=>choice(k,labels[m],{yes:'符合',no:'不符合'})).join('')
@@ -348,21 +416,24 @@ async function start(){
  const unitPicker=(k,u)=>extra[k]?'<select style="width:auto;padding:3px 7px" aria-label="'+terms[k]+' 原单位" id="unit'+k+'"><option>'+u+'</option><option>'+extra[k]+'</option></select>':u
  $('labs').innerHTML=fields.map(([k,n,u])=>'<div data-key="'+k+'"><label for="'+k+'" style="display:inline">'+terms[k]+'</label> · '+unitPicker(k,u)+'<input type="number" step="any" min="0" placeholder="'+terms[k]+'" id="'+k+'"><div class="range">'+['lo','hi'].map((t,i)=>'<input type="number" step="any" min="0" id="'+t+k+'" placeholder="'+(i?'上限':'下限')+'">').join('')+'</div></div>').join('')
  setupRangeTemplates()
- $('refs').innerHTML=card('如何理解研究地区对照',regionLegend()+'<p>以长期生活地区与研究或指南地区对照。P1 不代表已在本地验证，P3 不代表预测无效。地区不等同于族裔，不改变预测概率。KFRE 单独显示校准版本。</p>')+card('常规检验 · '+fields.length+' 项','参考区间由当前检验机构提供。按原单位逐项比较，不以研究队列或统一默认值代替。')+Object.entries(names).map(([k,n])=>card(n,sources[k])).join('')
  $('labs').addEventListener('invalid',e=>{if(e.target.closest('[data-key]').hidden)chooseGroup('全部')},true)
- $('match').innerHTML='<p id="matchEmpty">可先添加分析，再填写检验值。</p>'+rules.map(r=>'<div id="row'+r.id+'" class="insight"><div class="row"><b>'+r.title+'</b><button type="button" id="include'+r.id+'"></button></div><span class="pill" id="hint'+r.id+'"></span>'+(r.gate?'<label><input type="checkbox" id="gate'+r.id+'">'+r.gate+'</label>':'')+'<div class="cite">'+r.source+'</div></div>').join('')
- $('refs').innerHTML+=card('联合分析 · 来源与条件',rules.map(r=>'<div class="insight"><b>'+r.title+'</b>'+(r.grade?' <span class="pill grade'+r.grade+'">候选 '+r.grade+'</span>':'')+'<p>'+r.keys.map(k=>terms[k]).join(r.any_input?' 或 ':' + ')+'　'+r.gate+'</p><div class="cite">'+r.source+' · 研究待审</div><small style="overflow-wrap:anywhere">'+r.url+'</small></div>').join(''))
- $('refs').innerHTML+=card('71 项检验 · 专项覆盖索引','<p>按已接入的计算或条件提示列出。仅范围核对的项目不作疾病预测。</p>'+fields.map(([k,n,u,,g])=>{
-  const tags=Object.keys(need).filter(m=>need[m].includes(k)).map(m=>names[m]).concat(rules.filter(r=>r.keys.includes(k)).map(r=>r.title))
+ $('match').innerHTML='<p id="matchEmpty">可先添加分析，再填写检验值。</p>'+rules.map(r=>'<div id="row'+r.id+'" class="insight"><div class="row"><b>'+r.title+'</b><button type="button" id="include'+r.id+'"></button></div><span class="pill" id="hint'+r.id+'"></span>'+(r.gate?'<label><input type="checkbox" id="gate'+r.id+'">'+r.gate+'</label>':'')+'<div class="cite">'+refLink(r.url,r.source)+'</div></div>').join('')
+ buildCatalog()
+ $('coverageIndex').innerHTML=card('71 项检验 · 专项覆盖索引','<p>按已接入的计算或条件提示列出。仅范围核对的项目不作疾病预测。</p><table class="coverageTable"><thead><tr><th>检验项目</th><th>检验类别</th><th>相关检测与核对</th></tr></thead><tbody>'+fields.map(([k,n,u,,g])=>{
+  const tags=tests.filter(t=>t.labs.includes(k)).map(t=>t.title)
   if('wbc neu Lyn0 M0 eos bas neup lymp monp eosp basp'.split(' ').includes(k))tags.push('白细胞分类交叉核对')
   if('HB0 rbc hct mcv mch mchc'.split(' ').includes(k))tags.push('红细胞指数交叉核对')
-  return '<div class="line"><b>'+terms[k]+'</b><span>'+g+'</span><span>'+(tags.join('、')||'仅参考区间 / 质控')+'</span></div>'
- }).join(''))
+  const lines=items=>items.map(text=>'<div>'+text+'</div>').join('')
+  const extra=tags.length>2?'<details><summary>另有 '+(tags.length-2)+' 项</summary>'+lines(tags.slice(2))+'</details>':''
+  return '<tr><th scope="row">'+terms[k]+'</th><td>'+g+'</td><td>'+(lines(tags.slice(0,2))||'仅参考区间 / 质控')+extra+'</td></tr>'
+ }).join('')+'</tbody></table>')
  setupPlans()
  $('case').oninput=e=>{
   const el=e.target
   if(el.closest('#plans'))return
   if(el.id!=='confirm'){
+   if(!regionalGates.includes(el.id))regionalGates.forEach(k=>$(k).checked=false)
+   else if(el.checked){const old={regionalCvd:'V01',regionalMets:'G02',regionalLipids:'D02'}[el.id];if(old){$('gate'+old).checked=false;$('plan'+old).checked=false;removedPlans.add(old)}}
    $('confirm').checked=false
    if(!el.closest('#match'))all('#match input').forEach(x=>x.checked=false)
    else if(el.checked)$('plan'+el.id.slice(4)).checked=true
@@ -380,7 +451,7 @@ async function start(){
   all('#options input').forEach(e=>e.checked=e.value==='K')
   Object.entries({age:60,sex:'M',renal:'yes',Cr0:176.8,uacr:460,sbp:142,dbp:86,waist:94,bpRx:'yes',smoke:'no',dm:'no',tc:5.4,hdl:1.1,tg:1.9,glu:6.3}).forEach(([k,v])=>$(k).value=v)
   $('riskPanel').open=true;chooseGroup('已填')
-  $('banner').textContent='合成病例 · 中国男性，确诊稳定慢性肾病，未透析或移植，无心血管病史，空腹采样。请确认四项联合分析条件。';refresh()
+  setEntryNotice('合成病例 · 中国男性，确诊稳定慢性肾病，未透析或移植，无心血管病史，空腹采样。请确认四项联合分析条件。');refresh()
  }
  $('hepDemo').onclick=()=>{
   if(all('#case input[type=number]').some(e=>e.value)&&!confirm('用慢乙肝合成示例替换当前录入？'))return
@@ -388,7 +459,7 @@ async function start(){
   all('#options input').forEach(e=>e.checked=false)
   Object.entries({age:52,sex:'M',PLT0:150,ALB0:40,tbil:10,ast:45,hiast:40}).forEach(([k,v])=>$(k).value=v)
   $('showrange').checked=true;chooseGroup('已填')
-  $('banner').textContent='合成慢乙肝病例 · 开始抗病毒治疗前，无肝癌史。请核对 aMAP 与 APRI 条件。';refresh()
+  setEntryNotice('合成慢乙肝病例 · 开始抗病毒治疗前，无肝癌史。请核对 aMAP 与 APRI 条件。');refresh()
  }
  $('bloodDemo').onclick=()=>{
   if(all('#case input[type=number]').some(e=>e.value)&&!confirm('用血常规合成示例替换当前录入？'))return
@@ -397,7 +468,7 @@ async function start(){
   const d={age:42,sex:'F',altitude:34,hb:'yes',HB0:100,rbc:3.5,hct:31.5,mch:28.6,mchc:317,mcv:90,rdw:18,hirdw:14.5,wbc:4,neu:.9,loneu:1.5,neup:22.5,eos:.7,eosp:17.5}
   Object.entries(d).forEach(([k,v])=>$(k).value=v)
   $('showrange').checked=true;chooseGroup('血常规')
-  $('banner').textContent='合成血常规 · 可在联合分析区确认两项白细胞分级条件';refresh()
+  setEntryNotice('合成血常规 · 可在联合分析区确认两项白细胞分级条件');refresh()
  }
  $('demo').onclick=()=>{
   if(all('#case input[type=number]').some(e=>e.value)&&!confirm('用合成示例替换当前录入？'))return
@@ -416,17 +487,16 @@ async function start(){
     $('verified').onclick=()=>{review=true;$('case').requestSubmit()}
    }
    if(review)$('warning').innerHTML=''
-   snapshot={...input,hints:Object.fromEntries(rules.map(r=>[r.id,$('hint'+r.id).textContent])),date:new Date().toLocaleString()};result=ans
+   snapshot={...input,...scanTrace(),sampleDate:$('sampleDate').value,hints:Object.fromEntries(rules.map(r=>[r.id,$('hint'+r.id).textContent])),date:new Date().toLocaleString()};result=ans
    $('analysis').innerHTML='<div class="row"><h1>分析结果</h1><button id="go">查看报告 →</button></div>'+contents()+'<button id="back">返回核对</button>'
    $('go').onclick=()=>page('report');$('back').onclick=()=>page('entry');report();page('analysis')
   }catch{$('warning').textContent='分析失败，请检查本地服务及输入。'}
   finally{if(ver===revision)$('run').disabled=false}
  }
  all('nav button').forEach(b=>b.onclick=()=>page(b.dataset.page))
- $('reset').onclick=()=>{if(confirm('清除此会话全部输入与结果？'))location.reload()}
- $('theme').onclick=()=>{document.body.classList.toggle('dark');localStorage.theme=document.body.className}
- document.body.className=localStorage.theme??(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'')
- $('case').reset();refresh();page('entry')
+ all('[data-open]').forEach(b=>b.onclick=()=>page(b.dataset.open))
+ $('reset').onclick=()=>{if(confirm('清除此会话全部输入与结果？已手动加密归档不受影响。'))location.reload()}
+ $('case').reset();refresh();page(new URLSearchParams(location.search).get('view')==='entry'?'entry':'home')
 }
 $('entry').inert=true
 start().then(()=>{$('entry').inert=false}).catch(()=>{$('banner').textContent='加载检验目录或规则失败，请检查本地服务并刷新。'})

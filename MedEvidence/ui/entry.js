@@ -65,7 +65,7 @@ function loadFullExample(){
   if(!box.disabled)box.checked=true
  }
  refresh()
- $('banner').textContent='合成示例 · 42 岁女性，克罗恩病伴脂肪肝，首次 IFX 治疗前，稳定期空腹采样。71 项检验与区间均为模拟数据。已预选符合示例的联合分析，修改数据后需重新确认。'
+ setEntryNotice('合成示例 · 42 岁女性，克罗恩病伴脂肪肝，首次 IFX 治疗前，稳定期空腹采样。71 项检验与区间均为模拟数据。已预选符合示例的联合分析，修改数据后需重新确认。')
 }
 
 function setupRangeTemplates(){

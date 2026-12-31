@@ -2,7 +2,7 @@
 from pathlib import Path
 from functools import lru_cache
 from io import BytesIO
-import base64,sys,re,unicodedata
+import base64,sys,re,unicodedata,hashlib
 from collections import Counter
 from PIL import Image,ImageOps
 import numpy as np
@@ -39,7 +39,18 @@ def norm(s):
 
 ALIASES=dict(M0='MONO#',Lyn0='LYM#',PLT0='PLT',HB0='Hb',ESR0='ESR',CRP0='CRP',
              GGT0='GGT',IBIL0='IBIL',DBIL0='DBIL',ALB0='ALB',Ca0='Ca',Cr0='SCr',UA0='UA',ast='AST',alt='ALT')
-def parse(boxes,fields,labs,alternate,height):
+def read_interval(line,header):
+    if not header or header['ref'] is None:return None
+    x=header['ref']
+    margin=min(abs(x-header[key]) for key in ('value','unit'))*.45
+    candidates=[v for v in line if abs(v[1]-x)<=margin]
+    if len(candidates)!=1 or candidates[0][4]<.92:return None
+    raw=unicodedata.normalize('NFKC',candidates[0][3]).strip()
+    m=re.fullmatch(r'([0-9]{1,7}(?:\.[0-9]+)?)\s*[-–—~至]\s*([0-9]{1,7}(?:\.[0-9]+)?)',raw)
+    if m and float(m[1])<float(m[2]):return [m[1],m[2]]
+    return None
+
+def parse(boxes,fields,labs,alternate,height,width=None):
     aliases={'HGB':'HB0','CREA':'Cr0','CR':'Cr0','NEU#':'neu','LYMPH#':'Lyn0','血清肌酐':'Cr0','肌酐':'Cr0'}
     for k in labs:
         for a in (fields[k].get('abbr') or ALIASES.get(k),fields[k]['label']):
@@ -54,6 +65,26 @@ def parse(boxes,fields,labs,alternate,height):
         if not lines or abs(lines[-1][0][0]-v[0])>.5*min(lines[-1][0][2],v[2]):
             lines.append([])
         lines[-1].append(v)
+    # Repeated panels must have independent headings. Never borrow the other panel's unit.
+    for line in lines:
+        starts=sorted(v[1] for v in line if norm(v[3]) in ('项目','检验项目','项目名称','ITEM'))
+        if len(starts)==2 and sum(norm(v[3]) in ('结果','检验结果','检测结果','RESULT') for v in line)==2 and sum(norm(v[3]) in ('单位','UNIT') for v in line)==2:
+            cut=starts[1]-.5*line[0][2]
+            split=[[v for v in boxes if (min(pt[0] for pt in v[0])>=cut)==side] for side in (False,True)]
+            if all(split) and all(any(t.strip() for _,t,_ in part) for part in split):
+                both=[]
+                for index,part in enumerate(split):
+                    panel=parse(part,fields,labs,alternate,height,width)
+                    if width:
+                        for candidate in panel:
+                            candidate.update(left=cut/width if index else 0,right=1 if index else cut/width)
+                    both.extend(panel)
+                counts=Counter(r['key'] for r in both)
+                for r in both:
+                    if counts[r['key']]>1:
+                        r.update(value='',interval=None)
+                        r['warnings'].append('同项重复')
+                return both
     rows=[]
     header=None
     for line in lines:
@@ -88,30 +119,41 @@ def parse(boxes,fields,labs,alternate,height):
             warnings.append('识别质量不足')
         if any(t in ('-','+','±','−','.') or re.match(r'^[-−+][0-9]',t) for t in cols):
             warnings.append('符号存疑')
-        rows.append(dict(key=k,value=vals[0][3] if len(vals)==1 else '',
+        # Retain only a single numeric token for review, never arbitrary OCR text.
+        literals=[t for t in cols if re.fullmatch(r'[<>≤≥]?\d{1,8}(?:\.\d+)?',t)]
+        draft=literals[0] if len(literals)==1 else ''
+        if any(t in ('含限定符，不能取等号','符号存疑') for t in warnings) and draft[:1] not in ('<','>','≤','≥'):
+            draft=''
+        rows.append(dict(key=k,draft=draft,interval=read_interval(line,header),value=vals[0][3] if len(vals)==1 else '',
             unit=units.get(norm(matches[0][3])) if len(matches)==1 else None,
             top=max(0,min(v[0]-v[2]*.75 for v in line)/height),
             bottom=min(1,max(v[0]+v[2]*.75 for v in line)/height),warnings=warnings))
     counts=Counter(row['key'] for row in rows)
     for row in rows:
         if counts[row['key']]>1:row['warnings'].append('同项重复')
-        if row['warnings']:row['value']=''
+        if row['warnings']:row.update(value='',interval=None)
     return rows
 
-def recognize(raw,page,fields,labs,alternate):
+def recognize(raw,page,fields,labs,alternate,*,align=False):
     image,n=decode(raw,page)
     arr=cv2.cvtColor(np.array(image),cv2.COLOR_RGB2BGR)
     gray=cv2.cvtColor(arr,cv2.COLOR_BGR2GRAY)
     sharp=cv2.Laplacian(gray,cv2.CV_64F).var()
     issue=''
+    slope=0.
     rows=[]
     if min(image.size)<320 or sharp<28:
         issue='页面过小、模糊或对比不足。请重新拍摄或根据清晰原单手工录入。'
     else:
         boxes,_=engine()(arr)
-        rows=parse(boxes or [],fields,labs,alternate,image.height)
+        if align:
+            from research.scan_alignment_trial import parse_aligned
+            rows,slope=parse_aligned(boxes or [],fields,labs,alternate,image.height,image.width)
+        else:
+            rows=parse(boxes or [],fields,labs,alternate,image.height,image.width)
         if not rows:issue='未找到可匹配的项目行。请检查方向、表头与清晰度。'
     buf=BytesIO()
     image.save(buf,'JPEG',quality=94)
-    return dict(page=page,pages=n,issue=issue,rows=rows,preview=base64.b64encode(buf.getvalue()).decode('ascii'))
+    source='ME-'+hashlib.sha256(raw).hexdigest()[:20]
+    return dict(page=page,pages=n,source=source,slope=slope,issue=issue,rows=rows,preview=base64.b64encode(buf.getvalue()).decode('ascii'))
 

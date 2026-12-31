@@ -61,7 +61,8 @@ class DomainChecks(unittest.TestCase):
     def test_guard_and_independence(self):
         d=dict(zip(domain.KEYS,['0',.48,1.6,265,115,24,11,25,6,3,40,2.3,68,290]),age=42,ifx='yes')
         payload=dict(data=d,modules=['I'],units={k:app.fields[k]['unit_or_codes'] for k in domain.KEYS[1:]},confirmed=True)
-        baseline=app.evaluate(payload)
+        with patch.object(domain,'reference',return_value=self.ref):
+            baseline=app.evaluate(payload)
         self.assertTrue(baseline['domain']['available'])
         with patch.object(domain,'reference',side_effect=ValueError):
             self.assertEqual(app.evaluate(payload)['results'],baseline['results'])
